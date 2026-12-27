@@ -201,6 +201,8 @@ def is_code_like(value: str) -> bool:
     text = value.strip().upper()
     if not text:
         return False
+    if get_suffix_market(text) is not None:
+        return True
     if text.isdigit() and len(text) in (5, 6):
         return True
     explicit_parts = _split_explicit_exchange(text)
@@ -267,6 +269,9 @@ def _build_hk_market_variants(hk_digits: str) -> List[str]:
     if unpadded == padded:
         variants.pop(3)
         variants.pop(3)
+    for width in range(len(unpadded) + 1, 5):
+        mid_padded = unpadded.zfill(width)
+        variants.extend([f"HK{mid_padded}", f"{mid_padded}.HK", f"HK.{mid_padded}"])
     if len(unpadded) <= 4 and unpadded != padded:
         variants.extend([unpadded, f"HK.{unpadded}"])
     return variants
@@ -461,7 +466,7 @@ def resolve_daily_stock_identity(
                 candidates.append(yahoo_symbol)
         if suffix_base_lookup_allowed(normalized_code):
             candidates.append(normalized_code.rsplit(".", 1)[0])
-    if market not in {"jp", "kr", "tw"}:
+    if market not in {"jp", "kr", "tw", "au"}:
         for candidate in list(candidates):
             candidates.extend(
                 _build_market_code_variants(
